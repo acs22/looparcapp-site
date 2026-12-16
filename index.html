@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LoopArcApp: RoboLob and MockArc</title>
+<meta name="description" content="LoopArcApp makes RoboLob, an Android game about two robots on two rooftops, and MockArc, free browser tools for developers.">
+<meta name="theme-color" content="#FFD23F">
+<meta property="og:title" content="LoopArcApp: RoboLob and MockArc">
+<meta property="og:description" content="A robot game for Android, and free browser tools for developers.">
+<meta property="og:image" content="https://looparcapp.com/images/robolob-share.png">
+<meta property="og:url" content="https://looparcapp.com/">
+<link rel="canonical" href="https://looparcapp.com/">
+<link rel="icon" type="image/png" href="images/icon.png">
+<link rel="apple-touch-icon" href="images/icon.png">
+<style>
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("fonts/JetBrainsMono.ttf") format("truetype");
+  font-weight: 100 800;
+  font-display: swap;
+}
+:root {
+  --ink: #1A1430;
+  --yellow: #FFD23F;
+  --orange: #FFB020;
+  --blue: #2288FF;
+  --teal: #19D3B8;
+  --indigo: #4F46E5;
+  --paper: #FFFFFF;
+  --edge: clamp(20px, 5vw, 72px);
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--ink);
+  color: var(--ink);
+  font: 400 1.0625rem/1.6 "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+a { color: inherit; text-underline-offset: .22em; text-decoration-thickness: 2px; }
+:focus-visible { outline: 4px solid var(--blue); outline-offset: 4px; border-radius: 4px; }
+
+/* Rooftops: the playable part */
+.roofs { background: var(--yellow); overflow: hidden; }
+.bar {
+  display: flex; justify-content: space-between; align-items: center; gap: 16px;
+  padding: 20px var(--edge);
+}
+.bar nav { display: flex; gap: clamp(16px, 3vw, 36px); }
+.bar a { display: inline-block; padding: 10px 0; font-weight: 700; }
+.brand { font-weight: 800; font-size: 1.375rem; letter-spacing: -.03em; }
+.pitch { padding: clamp(12px, 3vw, 36px) var(--edge) 0; }
+.pitch h1 {
+  margin: 0; max-width: 19ch;
+  font-weight: 800; font-size: clamp(2.1rem, 5.6vw, 4.5rem);
+  line-height: 1; letter-spacing: -.055em; text-wrap: balance;
+}
+.pitch p { margin: 20px 0 0; max-width: 46ch; }
+.controls {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px;
+  padding: 24px var(--edge) 0;
+}
+.power { display: flex; align-items: center; gap: 14px; font-weight: 700; }
+.power output { min-width: 3ch; }
+input[type=range] {
+  -webkit-appearance: none; appearance: none;
+  width: clamp(150px, 24vw, 280px); height: 44px; margin: 0; background: none; cursor: pointer;
+}
+input[type=range]::-webkit-slider-runnable-track { height: 12px; border: 3px solid var(--ink); border-radius: 8px; background: var(--paper); }
+input[type=range]::-moz-range-track { height: 8px; border: 3px solid var(--ink); border-radius: 8px; background: var(--paper); }
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 32px; height: 32px; margin-top: -13px;
+  border: 4px solid var(--ink); border-radius: 9px; background: var(--blue);
+}
+input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border: 4px solid var(--ink); border-radius: 9px; background: var(--blue); }
+button {
+  min-height: 52px; padding: 0 30px;
+  border: 4px solid var(--ink); border-radius: 14px;
+  background: var(--teal); color: var(--ink);
+  font: inherit; font-weight: 800; font-size: 1.125rem; cursor: pointer;
+  box-shadow: 0 5px 0 var(--ink);
+}
+button:active { transform: translateY(5px); box-shadow: none; }
+button:disabled { cursor: default; background: var(--orange); }
+#result { margin: 0; min-height: 1.6em; font-weight: 700; flex: 1 1 14ch; }
+#scene { display: block; width: 100%; height: auto; }
+
+/* The real game */
+.game {
+  color: var(--paper);
+  display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: clamp(28px, 5vw, 72px); align-items: center;
+  padding: clamp(56px, 8vw, 112px) var(--edge);
+}
+.game img { display: block; width: 100%; height: auto; border: 4px solid var(--paper); border-radius: 18px; }
+.game h2 { margin: 0 0 16px; font-weight: 800; font-size: clamp(1.9rem, 3.6vw, 2.75rem); line-height: 1.1; letter-spacing: -.045em; }
+.game p { margin: 0 0 16px; max-width: 52ch; }
+.game .status { margin: 28px 0 0; padding-left: 18px; border-left: 6px solid var(--teal); }
+
+/* MockArc */
+.tools {
+  background: var(--paper);
+  display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(32px, 5vw, 72px); align-items: center;
+  padding: clamp(56px, 8vw, 112px) var(--edge);
+}
+.tools h2 { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; font-weight: 800; font-size: clamp(1.9rem, 3.6vw, 2.75rem); line-height: 1.1; letter-spacing: -.045em; }
+.tools h2 svg { width: 1.2em; height: 1.2em; flex: none; }
+.tools p { margin: 0 0 24px; max-width: 52ch; }
+.tools .open { display: inline-block; padding: 14px 26px; border-radius: 14px; background: var(--indigo); color: var(--paper); font-weight: 800; text-decoration: none; }
+.sample { padding: clamp(22px, 3vw, 40px); border: 4px solid var(--ink); border-radius: 18px; }
+.sample p:first-child { margin-bottom: 12px; font-weight: 700; }
+.sample output { display: block; margin-bottom: 20px; font-size: clamp(1rem, 1.9vw, 1.375rem); color: var(--indigo); font-weight: 700; overflow-wrap: anywhere; min-height: 3.2em; }
+.sample .more { margin: 28px 0 0; }
+
+footer {
+  background: var(--blue); color: var(--ink);
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 40px;
+  padding: 32px var(--edge);
+}
+footer p { margin: 0; }
+footer a { display: inline-block; padding: 8px 0; font-weight: 700; }
+
+@media (max-width: 800px) {
+  .game, .tools { grid-template-columns: minmax(0, 1fr); }
+
+  #result { flex-basis: 100%; }
+}
+</style>
+</head>
+<body>
+<main>
+  <section class="roofs">
+    <div class="bar">
+      <span class="brand">LoopArcApp</span>
+      <nav aria-label="Products">
+        <a href="#robolob">RoboLob</a>
+        <a href="#mockarc">MockArc</a>
+      </nav>
+    </div>
+    <div class="pitch">
+      <h1>LoopArcApp makes a robot game and developer tools.</h1>
+      <p>This is a taste of the game. Set the power and hit the robot on the other roof.</p>
+    </div>
+    <div class="controls">
+      <label class="power">Power
+        <input id="power" type="range" min="40" max="95" value="56">
+        <output id="powerValue" for="power">56</output>
+      </label>
+      <button id="lob" type="button">Lob</button>
+      <p id="result" role="status"></p>
+    </div>
+    <svg id="scene" viewBox="0 0 1200 460" role="img" aria-label="A blue robot and a red robot facing each other on city rooftops"></svg>
+  </section>
+
+  <section class="game" id="robolob">
+    <img src="images/robolob-match.png" width="1920" height="1080" loading="lazy"
+         alt="A RoboLob match: a blue and a red robot on neon towers, with angle, speed and wind shown below">
+    <div>
+      <h2>RoboLob, the full game, has wind.</h2>
+      <p>You choose an angle and a speed, read the wind, and throw. Then the other robot takes its turn.</p>
+      <p>Play the campaign, take on the computer, or pass the phone and play a friend. It works without an internet connection.</p>
+      <p class="status">RoboLob is being tested on Google Play and is not open to everyone yet. It will be free, with ads and optional purchases.</p>
+    </div>
+  </section>
+
+  <section class="tools" id="mockarc">
+    <div>
+      <h2>
+        <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M5 21A10 10 0 1 1 23 21" fill="none" stroke="#4F46E5" stroke-width="3" stroke-linecap="round"/><circle cx="23" cy="21" r="3" fill="#1A1430"/></svg>
+        MockArc
+      </h2>
+      <p>Free tools for developers: make test data, format and check payloads, decode tokens. Everything runs in your browser, so your data stays with you.</p>
+      <a class="open" href="https://mockarc.com/en/">Open MockArc</a>
+    </div>
+    <div class="sample">
+      <p>Need a UUID for a test? Take one.</p>
+      <output id="uuid">Press the button to make one</output>
+      <button id="newUuid" type="button">New UUID</button>
+      <p class="more">MockArc also has
+        <a href="https://mockarc.com/en/generators/credit-card-generator/">test card numbers</a>,
+        <a href="https://mockarc.com/en/generators/iban-generator/">IBANs</a>,
+        <a href="https://mockarc.com/en/formatters/json-formatter/">a JSON formatter</a>,
+        <a href="https://mockarc.com/en/encoders/jwt-decoder/">a JWT decoder</a> and
+        <a href="https://mockarc.com/en/text/text-diff/">text compare</a>.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>Questions or a bug to report? <a href="mailto:contact@looparcapp.com">contact@looparcapp.com</a></p>
+  <p><a href="https://acs22.github.io/robolob-privacy/">RoboLob privacy policy</a></p>
+</footer>
+
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg', INK = '#1A1430';
+  const scene = document.getElementById('scene');
+  const power = document.getElementById('power');
+  const powerValue = document.getElementById('powerValue');
+  const lob = document.getElementById('lob');
+  const result = document.getElementById('result');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const narrow = matchMedia('(max-width: 800px)');
+
+  const el = (name, attrs, parent = scene) => {
+    const node = document.createElementNS(NS, name);
+    for (const key in attrs) node.setAttribute(key, attrs[key]);
+    return parent.appendChild(node);
+  };
+  const box = (x, y, width, height, fill, parent, extra = {}) =>
+    el('rect', { x, y, width, height, fill, ...extra }, parent);
+
+  // On phones, frame only the two robots so they stay big enough to see.
+  const frame = () => scene.setAttribute('viewBox', narrow.matches ? '230 0 740 460' : '0 0 1200 460');
+  frame();
+  narrow.addEventListener('change', frame);
+
+  el('circle', { cx: 600, cy: 250, r: 200, fill: '#FFB020' });
+
+  // Same tower colours as the game.
+  const TOWERS = [
+    [330, '#1C4A2E'], [290, '#1B3B5F'], [300, '#3B1A5A'], [345, '#5E3B1C'], [372, '#1C4A2E'],
+    [335, '#3B1A5A'], [352, '#1B3B5F'], [280, '#1C4A2E'], [318, '#5E3B1C'], [300, '#3B1A5A'],
+  ];
+  const W = 120;
+  TOWERS.forEach(([top, fill], i) => {
+    box(i * W, top, W, 480 - top, fill, scene, { stroke: INK, 'stroke-width': 6 });
+    for (let y = top + 22, row = 0; y < 450; y += 26, row++)
+      for (let c = 0; c < 4; c++)
+        if ((i * 3 + row * 2 + c) % 3) box(i * W + 18 + c * 24, y, 12, 12, '#FFE14D');
+  });
+
+  // The game's block robots, 64 wide and 88 tall, feet at (x, y).
+  const robot = (x, y, body, light) => {
+    const g = el('g', { transform: `translate(${x - 32} ${y - 88})` });
+    const inner = el('g', {}, g);
+    const line = { stroke: INK, 'stroke-width': 5, 'stroke-linejoin': 'round' };
+    el('path', { d: 'M4 70h20v18H4zM40 70h20v18H40zM0 36h64v36H0zM6 4h52v36H6z', fill: body, ...line }, inner);
+    box(28, -4, 8, 9, light, inner, { stroke: INK, 'stroke-width': 3 });
+    box(14, 14, 15, 14, '#FFE14D', inner, { stroke: INK, 'stroke-width': 3 });
+    box(35, 14, 15, 14, '#FFE14D', inner, { stroke: INK, 'stroke-width': 3 });
+    box(19, 18, 6, 7, INK, inner);
+    box(40, 18, 6, 7, INK, inner);
+    box(8, 45, 15, 12, light, inner);
+    box(29, 45, 27, 20, INK, inner);
+    return inner;
+  };
+  const BLUE = { x: 300, y: TOWERS[2][0] }, RED = { x: 900, y: TOWERS[7][0] };
+  robot(BLUE.x, BLUE.y, '#2288FF', '#8CC8FF');
+  const red = robot(RED.x, RED.y, '#FF4422', '#FFB199');
+
+  const trail = el('g', {});
+  const ball = el('circle', { r: 11, fill: '#19D3B8', stroke: INK, 'stroke-width': 5, visibility: 'hidden' });
+  const burst = el('path', {
+    d: 'M0-46 11-17 40-26 22 0 44 22 13 18 4 46-10 19-40 28-22 4-46-14-15-15z',
+    fill: '#FFFFFF', stroke: INK, 'stroke-width': 5, 'stroke-linejoin': 'round', visibility: 'hidden',
+  });
+
+  const START = { x: BLUE.x + 26, y: BLUE.y - 78 }, ANGLE = 55 * Math.PI / 180, GRAVITY = 600;
+  const at = (v, t) => ({
+    x: START.x + v * Math.cos(ANGLE) * t,
+    y: START.y - v * Math.sin(ANGLE) * t + GRAVITY * t * t / 2,
+  });
+  const landing = v => {
+    for (let t = 0.05; t < 6; t += 0.008) {
+      const p = at(v, t);
+      if (Math.abs(p.x - RED.x) < 40 && p.y > RED.y - 94 && p.y < RED.y) return { t, p, hit: true };
+      const tower = TOWERS[Math.floor(p.x / W)];
+      if (p.y > (tower ? tower[0] : 460)) return { t, p, hit: false };
+    }
+  };
+
+  const finish = ({ p, hit }) => {
+    ball.setAttribute('visibility', 'hidden');
+    burst.setAttribute('transform', `translate(${p.x} ${p.y})`);
+    burst.setAttribute('visibility', 'visible');
+    red.setAttribute('transform', hit ? 'rotate(16 32 88)' : '');
+    result.textContent = hit ? 'Direct hit!'
+      : p.x < RED.x ? 'Too short. Add some power.' : 'Too far. Ease off a little.';
+    lob.disabled = false;
+  };
+  const dot = p => el('circle', { cx: p.x, cy: p.y, r: 4, fill: INK }, trail);
+
+  lob.addEventListener('click', () => {
+    if (lob.disabled) return;
+    const v = power.value * 8, end = landing(v);
+    trail.replaceChildren();
+    burst.setAttribute('visibility', 'hidden');
+    red.setAttribute('transform', '');
+    result.textContent = '';
+    let nextDot = 0.06;
+    const dotsUntil = t => { for (; nextDot < t; nextDot += 0.06) dot(at(v, nextDot)); };
+    if (calm.matches) { dotsUntil(end.t); finish(end); return; }
+    lob.disabled = true;
+    const began = performance.now();
+    ball.setAttribute('visibility', 'visible');
+    const step = now => {
+      const t = Math.max(0, now - began) / 1000 * 1.25;
+      if (t >= end.t) { dotsUntil(end.t); finish(end); return; }
+      dotsUntil(t);
+      const p = at(v, t);
+      ball.setAttribute('cx', p.x);
+      ball.setAttribute('cy', p.y);
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+  power.addEventListener('input', () => { powerValue.textContent = power.value; });
+
+  document.getElementById('newUuid').addEventListener('click', () => {
+    const b = crypto.getRandomValues(new Uint8Array(16));
+    b[6] = b[6] & 15 | 64;
+    b[8] = b[8] & 63 | 128;
+    const hex = [...b].map(n => n.toString(16).padStart(2, '0')).join('');
+    document.getElementById('uuid').textContent = hex.replace(/^(.{8})(.{4})(.{4})(.{4})/, '$1-$2-$3-$4-');
+  });
+})();
+</script>
+</body>
+</html>
